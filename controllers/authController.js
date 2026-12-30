@@ -8,16 +8,17 @@ export const register = async (req, res) => {
     return res.status(403).json({ message: 'Not allowed' });
   }
 
+  // Only the very first admin can be created
+  if (await Admin.exists({})) {
+    return res.status(403).json({ message: 'Admin setup is closed' });
+  }
+
   const { email, password } = req.body ?? {};
   if (typeof email !== 'string' || typeof password !== 'string' || password.length < 8) {
     return res.status(400).json({ message: 'Email and a password of at least 8 characters are required' });
   }
 
   const cleanEmail = email.toLowerCase().trim();
-  if (await Admin.findOne({ email: cleanEmail })) {
-    return res.status(409).json({ message: 'Admin already exists' });
-  }
-
   await Admin.create({ email: cleanEmail, password: await bcrypt.hash(password, 12) });
   res.status(201).json({ message: 'Admin created' });
 };
